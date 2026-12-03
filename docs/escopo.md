@@ -47,6 +47,7 @@ Esses dados sustentam o diagnóstico da disciplina de Garantia da Qualidade de S
 - Cadastro de equipamentos com identificador único e versões de firmware e software.
 - Registro de inspeções com medição numérica e classificação automática.
 - Aprovação de inspeções e regra de desbloqueio de equipamentos.
+- Autenticação por e-mail e senha com perfis de acesso (Cadastrador, Inspetor, Aprovador) e controle de cargo no banco (RF07, RF08).
 - Alteração de versões e de dados de inspeção com responsável e justificativa obrigatórios.
 - Histórico de inspeções e mudanças, com as versões associadas a cada registro.
 - Banco MySQL com scripts de criação, dados de exemplo e consultas de demonstração.
@@ -60,7 +61,7 @@ Esses dados sustentam o diagnóstico da disciplina de Garantia da Qualidade de S
 - Integração com os equipamentos físicos ou leitura automática de medições.
 - Fluxo completo de aprovação entre áreas (engenharia, qualidade regulatória, integração e aprovadores finais) descrito no relato da empresa.
 - Gestão de requisitos de clientes, pacotes de liberação e documentação regulatória.
-- Autenticação e perfis de acesso (o responsável é informado em cada operação).
+- Troca de senha pelo usuário na interface (senhas são individuais, com hash SHA-256, alteráveis direto no banco).
 - Cálculo real de calibração: a faixa de 10 a 20 é didática.
 
 ## 4. Público-alvo e usuários
@@ -69,9 +70,9 @@ Esses dados sustentam o diagnóstico da disciplina de Garantia da Qualidade de S
 
 | Papel | Interesse |
 |---|---|
+| Cadastrador (Engenharia e integração) | Cadastrar equipamentos, alterar versões e consultar o histórico |
 | Inspetor / técnico | Registrar inspeções e consultar a condição do equipamento |
-| Responsável técnico / qualidade | Aprovar inspeções e justificar alterações |
-| Engenharia e integração | Cadastrar equipamentos, alterar versões e consultar o histórico |
+| Aprovador (qualidade) | Aprovar inspeções e justificar alterações |
 
 ### Interessados que não usam o sistema diretamente
 

@@ -1,4 +1,22 @@
 // Todas as chamadas ao backend ficam aqui
+const USUARIO = "usuarioEquipCheck";
+
+export function usuarioSalvo() {
+    try {
+        return JSON.parse(sessionStorage.getItem(USUARIO));
+    } catch {
+        return null;
+    }
+}
+
+export function salvarUsuario(usuario) {
+    sessionStorage.setItem(USUARIO, JSON.stringify(usuario));
+}
+
+export function sair() {
+    sessionStorage.removeItem(USUARIO);
+}
+
 async function requisicao(url, opcoes = {}) {
     let res;
 
@@ -20,6 +38,14 @@ async function requisicao(url, opcoes = {}) {
 
 function enviar(metodo, url, corpo) {
     return requisicao(url, { method: metodo, body: JSON.stringify(corpo) });
+}
+
+export function entrar(email, senha) {
+    return enviar("POST", "/api/login", { email, senha });
+}
+
+export function listarUsuarios() {
+    return requisicao("/api/usuarios");
 }
 
 export function listarEquipamentos() {

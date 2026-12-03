@@ -5,7 +5,7 @@ import InspecaoForm from "./InspecaoForm";
 import { TabelaCorrecoes, TabelaInspecoes, TabelaVersoes } from "./Tabelas";
 import VersoesForm from "./VersoesForm";
 
-export default function EquipamentoDetalhe({ id, aoMudar }) {
+export default function EquipamentoDetalhe({ id, usuario, aoMudar }) {
     const [dados, setDados] = useState(null);
     const [aba, setAba] = useState("inspecoes");
     const [acao, setAcao] = useState(null);
@@ -75,12 +75,13 @@ export default function EquipamentoDetalhe({ id, aoMudar }) {
 
             {aba === "inspecoes" && (
                 <>
-                    <InspecaoForm idEquipamento={equipamento.idEquipamento} aoSalvar={aoSalvar} />
+                    <InspecaoForm idEquipamento={equipamento.idEquipamento} usuario={usuario} aoSalvar={aoSalvar} />
                     {acao && (
                         <InspecaoAcao
                             key={`${acao.tipo}-${acao.inspecao.id}`}
                             tipo={acao.tipo}
                             inspecao={acao.inspecao}
+                            usuario={usuario}
                             aoSalvar={aoSalvar}
                             aoFechar={() => setAcao(null)}
                         />
@@ -88,6 +89,7 @@ export default function EquipamentoDetalhe({ id, aoMudar }) {
                     <h3>Inspeções</h3>
                     <TabelaInspecoes
                         inspecoes={dados.inspecoes}
+                        cargo={usuario.cargo}
                         aoAprovar={(inspecao) => setAcao({ tipo: "aprovar", inspecao })}
                         aoCorrigir={(inspecao) => setAcao({ tipo: "corrigir", inspecao })}
                     />
@@ -98,7 +100,7 @@ export default function EquipamentoDetalhe({ id, aoMudar }) {
 
             {aba === "versoes" && (
                 <>
-                    <VersoesForm equipamento={equipamento} aoSalvar={aoSalvar} />
+                    <VersoesForm equipamento={equipamento} usuario={usuario} aoSalvar={aoSalvar} />
                     <h3>Histórico de versões</h3>
                     <TabelaVersoes versoes={dados.versoes} />
                 </>
