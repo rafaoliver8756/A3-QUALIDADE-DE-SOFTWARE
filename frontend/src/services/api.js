@@ -1,4 +1,5 @@
 // Todas as chamadas ao backend ficam aqui
+const API_BASE = import.meta.env.VITE_API_URL ?? "";
 const USUARIO = "usuarioEquipCheck";
 
 export function usuarioSalvo() {
@@ -21,7 +22,7 @@ async function requisicao(url, opcoes = {}) {
     let res;
 
     try {
-        res = await fetch(url, {
+        res = await fetch(API_BASE + url, {
             headers: { "Content-Type": "application/json" },
             ...opcoes,
         });
