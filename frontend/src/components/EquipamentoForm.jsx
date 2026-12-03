@@ -2,9 +2,9 @@ import { useState } from "react";
 import { cadastrarEquipamento } from "../services/api";
 import Campo from "./Campo";
 
-const VAZIO = { idEquipamento: "", versaoFirmware: "", versaoSoftware: "", cadastradoPor: "" };
+const VAZIO = { idEquipamento: "", versaoFirmware: "", versaoSoftware: "" };
 
-function EquipamentoForm({ aoCadastrar, aoCancelar }) {
+function EquipamentoForm({ usuario, aoCadastrar, aoCancelar }) {
     const [form, setForm] = useState(VAZIO);
     const [erro, setErro] = useState(null);
 
@@ -18,7 +18,7 @@ function EquipamentoForm({ aoCadastrar, aoCancelar }) {
         setErro(null);
 
         try {
-            await cadastrarEquipamento(form);
+            await cadastrarEquipamento({ ...form, idUsuario: usuario.id });
             aoCadastrar(form.idEquipamento);
         } catch (err) {
             setErro(err.message);
@@ -34,8 +34,7 @@ function EquipamentoForm({ aoCadastrar, aoCancelar }) {
                 value={form.versaoFirmware} onChange={handleChange} required />
             <Campo label="Versão do software" name="versaoSoftware" placeholder="SW 5.3.2"
                 value={form.versaoSoftware} onChange={handleChange} required />
-            <Campo label="Cadastrado por" name="cadastradoPor"
-                value={form.cadastradoPor} onChange={handleChange} required />
+            <p className="nota">Cadastrado por {usuario.nome} ({usuario.cargo}).</p>
             {erro && <p className="erro">{erro}</p>}
             <div className="botoes">
                 <button type="submit">Cadastrar</button>

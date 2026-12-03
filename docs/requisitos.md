@@ -16,6 +16,8 @@ Os RF01 a RF06 vêm do enunciado.
 | RF04 | Permitir que um equipamento Bloqueado volte a Apto somente após nova inspeção aprovada. | Essencial |
 | RF05 | Exigir responsável e justificativa para alteração de versão ou de dados da inspeção. | Essencial |
 | RF06 | Preservar o histórico de inspeções e mudanças, incluindo as versões de firmware e software associadas a cada registro. | Essencial |
+| RF07 | Controlar o acesso por perfis (Cadastrador, Inspetor e Aprovador), com autenticação por e-mail e senha; cada operação só pode ser executada pelo cargo autorizado. | Essencial |
+| RF08 | Registrar em cada inspeção aprovada qual usuário Aprovador a aprovou, garantindo que quem libera o equipamento seja sempre identificável. | Essencial |
 
 ### Critérios de aceitação
 
@@ -27,6 +29,8 @@ Os RF01 a RF06 vêm do enunciado.
 | RF04 | Após uma inspeção fora da faixa, o equipamento fica Bloqueado. Uma nova inspeção dentro da faixa sem aprovação não o libera. Uma nova inspeção dentro da faixa e aprovada o devolve a Apto. |
 | RF05 | Alterar versão ou dados de uma inspeção sem responsável ou sem justificativa é rejeitado. A justificativa tem no mínimo 10 caracteres e é diferente da anterior. |
 | RF06 | Cada inspeção guarda as versões vigentes. Cada mudança de versão ou de dados de inspeção gera um registro de histórico com valor anterior, valor novo, responsável, justificativa e data e hora. Registros de histórico não podem ser alterados nem excluídos. |
+| RF07 | Login com e-mail e senha inválidos é rejeitado. Cadastrador não inspeciona nem aprova; Inspetor não cadastra nem aprova; Aprovador não cadastra nem inspeciona. Somente Aprovador aprova e corrige inspeções. |
+| RF08 | Toda inspeção aprovada registra o id e o nome do Aprovador. Aprovação feita por outro cargo é rejeitada. |
 
 ## 3. Requisitos não funcionais (proposta da equipe)
 
@@ -39,6 +43,7 @@ Os RF01 a RF06 vêm do enunciado.
 | RNF05 | Portabilidade | O banco é criado a partir de scripts SQL numerados, executados em ordem. | Essencial |
 | RNF06 | Usabilidade | Mensagens de erro dos triggers são claras e indicam o que corrigir. | Desejável |
 | RNF07 | Desempenho | Consultas por equipamento e data usam índices (`idx_inspecao_equip_data`, `idx_hist_equip`, `idx_hist_insp`). | Desejável |
+| RNF08 | Segurança | Senhas são armazenadas com hash SHA-256. | Essencial |
 
 ## 4. Regras de negócio que impactam o modelo de dados
 
@@ -51,6 +56,8 @@ Os RF01 a RF06 vêm do enunciado.
 | RN05 | Equipamentos e inspeções não são excluídos. |
 | RN06 | Em uma inspeção, somente medição, aprovação e observação podem ser corrigidas; equipamento, responsável original, data e versões são fixos. |
 | RN07 | Cada inspeção guarda as versões de firmware e software que o equipamento tinha no momento do registro. |
+| RN08 | Cadastrador cadastra equipamentos e altera versões; Inspetor registra inspeções; Aprovador aprova e corrige inspeções. Nenhum cargo executa a operação de outro. |
+| RN09 | A senha de cada usuário é individual e armazenada com hash SHA-256; a senha do cargo é usada apenas no perfil padrão de demonstração. |
 
 ## 5. Rastreabilidade requisito, risco e verificação
 
@@ -62,10 +69,12 @@ Os RF01 a RF06 vêm do enunciado.
 | RF04 | Equipamento bloqueado liberado sem nova inspeção aprovada | Triggers `trg_insp_ai` e `trg_insp_au` | Consultas 1, 3 e 11 |
 | RF05 | Mudança sem responsável ou justificativa | Triggers `trg_equip_bu` e `trg_insp_bu` | Testes de alteração sem campos e com justificativa curta |
 | RF06 | Impossibilidade de reconstruir a liberação | Tabelas de histórico, triggers de imutabilidade, versões em `inspecao` | Consultas 7, 9, 10 e 12 e testes de exclusão |
+| RF07 | Operação executada por cargo não autorizado | Tabelas `cargo` e `usuario`, triggers `trg_equip_bi`, `trg_insp_bi` e `trg_insp_bu` | Testes de cargo no `06-testes-regras.sql` |
+| RF08 | Equipamento liberado sem identificarmos quem aprovou | Colunas `id_aprovador` em `inspecao` e `cargo Aprovador` | Consulta 2 e view |
 
 ## 6. Pontos em aberto
 
-- Quem pode aprovar uma inspeção: qualquer usuário ou um perfil específico?
-- O estado inicial de um equipamento novo deve ser Bloqueado?
+- ~~Quem pode aprovar uma inspeção: qualquer usuário ou um perfil específico?~~ **Fechado (RF07/RF08):** somente o cargo Aprovador aprova inspeções.
+- O estado inicial de um equipamento novo deve ser Bloqueado? **Fechado:** sim, todo equipamento nasce Bloqueado (RF04).
+- ~~Como identificar o responsável sem autenticação?~~ **Fechado (RF07):** os responsáveis deixaram de ser texto livre e passaram a ser `usuario` autenticado com cargo.
 - A faixa de 10 a 20 pode variar por tipo de equipamento no futuro?
-- Como identificar o responsável sem autenticação?

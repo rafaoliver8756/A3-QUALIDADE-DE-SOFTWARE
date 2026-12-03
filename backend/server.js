@@ -1,5 +1,3 @@
-// Backend de demonstração: dados em memória (sem MySQL).
-// As regras de negócio ficam em regras.js / dominio.js e são as mesmas cobertas pelos testes.
 import http from "node:http";
 import { criarSistema, ErroNegocio } from "./dominio.js";
 
@@ -7,6 +5,8 @@ const PORTA = 3000;
 const sistema = criarSistema({ popularExemplo: true });
 
 const rotas = [
+    ["POST", /^\/api\/login$/, (_, corpo) => sistema.autenticar(corpo.email, corpo.senha)],
+    ["GET", /^\/api\/usuarios$/, () => sistema.usuarios.map((u) => ({ id: u.id, nome: u.nome, cargo: u.cargo, email: u.email }))],
     ["GET", /^\/api\/equipamentos$/, () => sistema.equipamentos.map(sistema.resumo)],
     ["POST", /^\/api\/equipamentos$/, (_, corpo) => sistema.cadastrar(corpo), 201],
     ["GET", /^\/api\/equipamentos\/([^/]+)$/, ([id]) => sistema.resumo(sistema.buscarEquipamento(id))],

@@ -3,11 +3,14 @@ USE equipcheck;
 -- 1) Situação atual de cada equipamento (view)  [RF01, RF03, RF04]
 SELECT * FROM v_status_atual_equipamento ORDER BY id_equipamento;
 
--- 2) Inspeções com o equipamento e as versões vigentes na época  [RF02, RF03, RF06]  (JOIN)
+-- 2) Inspeções com o equipamento, inspetor e as versões vigentes na época  [RF02, RF03, RF06]  (JOIN)
 SELECT i.id_inspecao, e.id_equipamento, i.medicao, i.classificacao,
-        i.aprovada, i.responsavel, i.versao_firmware, i.versao_software, i.data_hora
+        i.aprovada, u.nome AS inspetor, c.nome AS cargo,
+        i.versao_firmware, i.versao_software, i.data_hora
 FROM inspecao i
 JOIN equipamento e ON e.id_equipamento = i.id_equipamento
+JOIN usuario u ON u.id_usuario = i.id_inspetor
+JOIN cargo c ON c.id_cargo = u.id_cargo
 ORDER BY e.id_equipamento, i.id_inspecao;
 
 -- 3) Equipamentos hoje Bloqueados com a última inspeção  [RF04]
@@ -39,8 +42,11 @@ WHERE i.id_inspecao IS NULL;
 
 -- 7) Histórico de mudanças de versão (inclui o cadastro inicial)  [RF05, RF06]
 SELECT h.id_equipamento, h.firmware_anterior, h.firmware_novo,
-        h.software_anterior, h.software_novo, h.responsavel, h.justificativa, h.data_hora
+        h.software_anterior, h.software_novo,
+        u.nome AS responsavel, cg.nome AS cargo, h.justificativa, h.data_hora
 FROM historico_equipamento h
+JOIN usuario u ON u.id_usuario = h.id_usuario
+JOIN cargo cg ON cg.id_cargo = u.id_cargo
 ORDER BY h.id_equipamento, h.id_historico;
 
 -- 8) Equipamentos com mais de uma mudança de versão registrada  [RF06]  (HAVING)
@@ -52,9 +58,11 @@ HAVING COUNT(*) > 1;
 -- 9) Correções de inspeção com as versões associadas (via JOIN)  [RF05, RF06]
 SELECT hi.id_historico, i.id_equipamento, hi.medicao_anterior, hi.medicao_nova,
         hi.aprovada_anterior, hi.aprovada_nova, i.versao_firmware, i.versao_software,
-        hi.responsavel, hi.justificativa, hi.data_hora
+        u.nome AS responsavel, cg.nome AS cargo, hi.justificativa, hi.data_hora
 FROM historico_inspecao hi
 JOIN inspecao i ON i.id_inspecao = hi.id_inspecao
+JOIN usuario u ON u.id_usuario = hi.id_usuario
+JOIN cargo cg ON cg.id_cargo = u.id_cargo
 ORDER BY hi.id_historico;
 
 -- 10) Inspeções fora da faixa por combinação de versões  [RF06, cenário do relato]  (GROUP BY)
@@ -75,24 +83,29 @@ WHERE e.status = 'Apto'
 
 -- 12) Reconstrução da linha do tempo de um equipamento  [RF06]  (UNION ALL)
 --     Troque 'EQP-002' pelo equipamento desejado.
-SELECT data_hora, 'Inspeção' AS evento,
-        CONCAT('Medição ', medicao, ' (', classificacao, '), aprovada=', aprovada,
-              ', por ', responsavel, ', FW ', versao_firmware, ' / SW ', versao_software) AS detalhe
-FROM inspecao
-WHERE id_equipamento = 'EQP-002'
+SELECT i.data_hora, 'Inspeção' AS evento,
+        CONCAT('Medição ', i.medicao, ' (', i.classificacao, '), aprovada=', i.aprovada,
+              ', por ', ui.nome, ' (', ci.nome, ')',
+              ', FW ', i.versao_firmware, ' / SW ', i.versao_software) AS detalhe
+FROM inspecao i
+JOIN usuario ui ON ui.id_usuario = i.id_inspetor
+JOIN cargo ci ON ci.id_cargo = ui.id_cargo
+WHERE i.id_equipamento = 'EQP-002'
 UNION ALL
 SELECT hi.data_hora, 'Correção de inspeção',
         CONCAT('Medição ', hi.medicao_anterior, ' -> ', hi.medicao_nova,
               ', aprovada ', hi.aprovada_anterior, ' -> ', hi.aprovada_nova,
-              ', por ', hi.responsavel, ': ', hi.justificativa)
+              ', por ', uh.nome, ': ', hi.justificativa)
 FROM historico_inspecao hi
-JOIN inspecao i ON i.id_inspecao = hi.id_inspecao
-WHERE i.id_equipamento = 'EQP-002'
+JOIN inspecao i2 ON i2.id_inspecao = hi.id_inspecao
+JOIN usuario uh ON uh.id_usuario = hi.id_usuario
+WHERE i2.id_equipamento = 'EQP-002'
 UNION ALL
-SELECT data_hora, 'Mudança de versão',
-        CONCAT('FW ', COALESCE(firmware_anterior, '-'), ' -> ', firmware_novo,
-              ', SW ', COALESCE(software_anterior, '-'), ' -> ', software_novo,
-              ', por ', responsavel, ': ', justificativa)
-FROM historico_equipamento
-WHERE id_equipamento = 'EQP-002'
+SELECT he.data_hora, 'Mudança de versão',
+        CONCAT('FW ', COALESCE(he.firmware_anterior, '-'), ' -> ', he.firmware_novo,
+              ', SW ', COALESCE(he.software_anterior, '-'), ' -> ', he.software_novo,
+              ', por ', ue.nome, ': ', he.justificativa)
+FROM historico_equipamento he
+JOIN usuario ue ON ue.id_usuario = he.id_usuario
+WHERE he.id_equipamento = 'EQP-002'
 ORDER BY data_hora;

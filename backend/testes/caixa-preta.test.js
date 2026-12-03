@@ -9,10 +9,10 @@ function sistemaVazio() {
 
 function cadastrarPadrao(s, id = "EQP-100") {
     return s.cadastrar({
+        idUsuario: 1,
         idEquipamento: id,
         versaoFirmware: "FW 1.0.0",
         versaoSoftware: "SW 1.0.0",
-        cadastradoPor: "Técnico Teste",
     });
 }
 
@@ -36,25 +36,36 @@ describe("Caixa-preta — valores-limite e partições (CT01 a CT15)", () => {
     it("CT05 RF04: inspeção dentro da faixa sem aprovação não libera", () => {
         const s = sistemaVazio();
         cadastrarPadrao(s, "EQP-101");
-        const { equipamento } = s.registrarInspecao("EQP-101", { medicao: 15, aprovada: false, responsavel: "QA" });
+        const { equipamento } = s.registrarInspecao("EQP-101", { idUsuario: 4, medicao: 15 });
         assert.equal(equipamento.status, "Bloqueado");
     });
 
     it("CT06 RF04: inspeção dentro da faixa com aprovação libera (Apto)", () => {
         const s = sistemaVazio();
         cadastrarPadrao(s, "EQP-102");
-        s.registrarInspecao("EQP-102", { medicao: 9.99, aprovada: false, responsavel: "QA" });
-        const { equipamento } = s.registrarInspecao("EQP-102", { medicao: 15, aprovada: true, responsavel: "QA" });
+        s.registrarInspecao("EQP-102", { idUsuario: 4, medicao: 9.99 });
+        const { inspecao } = s.registrarInspecao("EQP-102", { idUsuario: 4, medicao: 15 });
+        const { equipamento } = s.corrigirInspecao(inspecao.id, {
+            idUsuario: 6,
+            aprovada: true,
+            justificativa: "Medição conferida e aprovada",
+        });
         assert.equal(equipamento.status, "Apto");
     });
 
     it("CT07 RF04: revogar aprovação da última inspeção volta a Bloqueado", () => {
         const s = sistemaVazio();
         cadastrarPadrao(s, "EQP-103");
-        const { inspecao } = s.registrarInspecao("EQP-103", { medicao: 15, aprovada: true, responsavel: "QA" });
+        const { inspecao } = s.registrarInspecao("EQP-103", { idUsuario: 4, medicao: 15 });
+        const aprovada = s.corrigirInspecao(inspecao.id, {
+            idUsuario: 6,
+            aprovada: true,
+            justificativa: "Medição conferida e aprovada",
+        });
+        assert.equal(aprovada.equipamento.status, "Apto");
         const { equipamento } = s.corrigirInspecao(inspecao.id, {
+            idUsuario: 6,
             aprovada: false,
-            responsavel: "QA",
             justificativa: "Revogação da aprovação no teste",
         });
         assert.equal(equipamento.status, "Bloqueado");
@@ -63,22 +74,23 @@ describe("Caixa-preta — valores-limite e partições (CT01 a CT15)", () => {
     it("CT07b RF04: corrigir inspeção antiga não altera o status definido pela última", () => {
         const s = sistemaVazio();
         cadastrarPadrao(s, "EQP-107");
-        const { inspecao: antiga } = s.registrarInspecao("EQP-107", { medicao: 15, aprovada: true, responsavel: "QA" });
-        s.registrarInspecao("EQP-107", { medicao: 25, responsavel: "QA" });
+        const { inspecao: antiga } = s.registrarInspecao("EQP-107", { idUsuario: 4, medicao: 15 });
+        s.corrigirInspecao(antiga.id, { idUsuario: 6, aprovada: true, justificativa: "Primeira aprovação" });
+        s.registrarInspecao("EQP-107", { idUsuario: 4, medicao: 25 });
         const { equipamento } = s.corrigirInspecao(antiga.id, {
+            idUsuario: 6,
             observacao: "Nota corrigida",
-            responsavel: "QA",
             justificativa: "Correção de observação antiga",
         });
         assert.equal(equipamento.status, "Bloqueado");
     });
 
-    it("CT08 RF05: alterar versão sem responsável é rejeitado", () => {
+    it("CT08 RF05: alterar versão sem justificativa é rejeitado", () => {
         const s = sistemaVazio();
         cadastrarPadrao(s, "EQP-104");
         assert.throws(
-            () => s.alterarVersoes("EQP-104", { versaoFirmware: "FW 2.0.0", justificativa: "Justificativa válida de teste" }),
-            (err) => err instanceof ErroNegocio && err.status === 400 && /responsável/i.test(err.message),
+            () => s.alterarVersoes("EQP-104", { idUsuario: 1, versaoFirmware: "FW 2.0.0" }),
+            (err) => err instanceof ErroNegocio && err.status === 400 && /justificativa/i.test(err.message),
         );
     });
 
@@ -93,15 +105,15 @@ describe("Caixa-preta — valores-limite e partições (CT01 a CT15)", () => {
         const s = sistemaVazio();
         cadastrarPadrao(s, "EQP-105");
         s.alterarVersoes("EQP-105", {
+            idUsuario: 1,
             versaoFirmware: "FW 2.0.0",
-            responsavel: "QA",
             justificativa: "Atualização inicial de firmware",
         });
         assert.throws(
             () =>
                 s.alterarVersoes("EQP-105", {
+                    idUsuario: 1,
                     versaoSoftware: "SW 2.0.0",
-                    responsavel: "QA",
                     justificativa: "Atualização inicial de firmware",
                 }),
             (err) => err instanceof ErroNegocio && /igual à anterior/i.test(err.message),
@@ -143,10 +155,10 @@ describe("Caixa-preta — valores-limite e partições (CT01 a CT15)", () => {
         assert.throws(
             () =>
                 s.cadastrar({
+                    idUsuario: 1,
                     idEquipamento: "EQ-1042",
                     versaoFirmware: "FW 1",
                     versaoSoftware: "SW 1",
-                    cadastradoPor: "QA",
                 }),
             (err) => err instanceof ErroNegocio && /EQP-001/.test(err.message),
         );

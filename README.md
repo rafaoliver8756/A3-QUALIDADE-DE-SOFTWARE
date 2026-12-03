@@ -2,7 +2,7 @@
 
 # EquipCheck Mini
 
-**Registro de equipamentos e inspeções da MegaCore Labs, com rastreabilidade de versões e histórico.**
+**Registro de equipamentos e inspeções da MegaCore Labs, com rastreabilidade de versões, histórico e controle de acesso por perfis.**
 
 ![MySQL](https://img.shields.io/badge/MySQL-8.0.16%2B-4479A1?logo=mysql&logoColor=white)
 ![Node.js](https://img.shields.io/badge/Node.js-JavaScript-339933?logo=node.js&logoColor=white)
@@ -22,10 +22,6 @@
 - Thays Durães
 - Lucas
 
-## 🎬 Vídeo pitch
-
-Consulte `video/link-do-pitch.md`.
-
 ## 🏭 Contexto
 
 A MegaCore Labs, de Campinas, desenvolve software embarcado e aplicações de configuração para equipamentos médicos e industriais. Em um teste interno, uma combinação de versões mostrou um equipamento como apto apesar de existir uma condição de bloqueio. O EquipCheck Mini registra equipamentos e inspeções com rastreabilidade completa, garantindo que as regras de classificação e histórico sejam aplicadas no próprio banco.
@@ -40,6 +36,8 @@ A MegaCore Labs, de Campinas, desenvolve software embarcado e aplicações de co
 | RF04 | Permitir que um equipamento Bloqueado volte a Apto somente após nova inspeção aprovada. |
 | RF05 | Exigir responsável e justificativa para alteração de versão ou de dados da inspeção. |
 | RF06 | Preservar o histórico de inspeções e mudanças, incluindo as versões de firmware e software associadas a cada registro. |
+| RF07 | Controlar o acesso por perfis (Cadastrador, Inspetor e Aprovador), com autenticação por e-mail e senha; cada operação só pode ser executada pelo cargo autorizado. |
+| RF08 | Registrar em cada inspeção aprovada qual usuário Aprovador a aprovou, garantindo que quem libera o equipamento seja sempre identificável. |
 
 ## 📁 Estrutura do repositório
 
@@ -50,12 +48,9 @@ A MegaCore Labs, de Campinas, desenvolve software embarcado e aplicações de co
 │   ├── escopo.md
 │   ├── funcionalidades.md
 │   ├── requisitos.md
-│   ├── caso-de-uso.md
-│   ├── caso-de-uso.png
-│   ├── der.md
-│   ├── der.png
-│   ├── modelo-relacional.md
-│   ├── modelo-relacional.png
+│   ├── caso-de-uso.md / .png
+│   ├── der.md / .png
+│   ├── modelo-relacional.md / .png
 │   ├── normalizacao.md
 │   └── dicionario-de-dados.md     # Bônus de inovação
 ├── sql/                           # Scripts MySQL (executar em ordem)
@@ -67,8 +62,7 @@ A MegaCore Labs, de Campinas, desenvolve software embarcado e aplicações de co
 │   └── 06-testes-regras.sql
 ├── qualidade-de-software/         # Documentação — Garantia da Qualidade
 │   ├── diagnostico.md
-│   ├── as-is.md
-│   ├── as-is-bpmn.png
+│   ├── as-is.md / as-is-bpmn.png
 │   ├── maturidade.md
 │   ├── plano-de-testes.md
 │   ├── relatorio-2.md
@@ -81,16 +75,14 @@ A MegaCore Labs, de Campinas, desenvolve software embarcado e aplicações de co
 │   ├── server.js
 │   ├── package.json
 │   └── testes/
-├── frontend/                      # Interface React + Vite (complemento opcional)
-│   ├── src/
-│   │   ├── App.jsx
-│   │   ├── components/
-│   │   └── services/
-│   ├── index.html
-│   ├── package.json
-│   └── vite.config.js
-└── video/
-    └── link-do-pitch.md
+└── frontend/                      # Interface React + Vite (complemento opcional)
+    ├── src/
+    │   ├── App.jsx
+    │   ├── components/
+    │   └── services/
+    ├── index.html
+    ├── package.json
+    └── vite.config.js
 ```
 
 ## 🗄️ Como executar o banco
@@ -111,11 +103,11 @@ No MySQL Workbench, abra cada arquivo e execute o script inteiro, na mesma ordem
 | Script | Conteúdo |
 |---|---|
 | `01-create-database.sql` | Criação do banco `equipcheck` |
-| `02-create-tables.sql` | Tabelas, chaves primárias e estrangeiras, CHECK |
-| `03-triggers-views.sql` | Triggers (RF04, RF05, RF06) e view de status atual |
-| `04-inserts.sql` | Dados de exemplo (5 equipamentos, inspeções, correções e mudanças de versão) |
+| `02-create-tables.sql` | 6 tabelas com chaves, FKs e CHECKs (inclui `cargo` e `usuario`) |
+| `03-triggers-views.sql` | 12 triggers (RF04–RF07) e view de status atual |
+| `04-inserts.sql` | Dados de exemplo: 3 cargos, 6 usuários, 5 equipamentos, inspeções, aprovações, correções e mudanças de versão |
 | `05-queries.sql` | 12 consultas de demonstração |
-| `06-testes-regras.sql` | Testes automatizados das regras RF01 a RF06 (desfaz tudo com ROLLBACK) |
+| `06-testes-regras.sql` | Testes automatizados das regras RF01–RF07 (desfaz tudo com ROLLBACK) |
 
 ## 🖥️ Como executar a aplicação (complemento opcional)
 
@@ -142,11 +134,13 @@ Abra `http://localhost:5173` no navegador.
 
 | Tabela | Função |
 |---|---|
+| `cargo` | Perfis de acesso: Cadastrador, Inspetor e Aprovador |
+| `usuario` | Usuários autenticados vinculados a um cargo |
 | `equipamento` | Equipamento (EQP-001), versões atuais e status (Apto/Bloqueado) |
-| `inspecao` | Medição, classificação automática, aprovação, responsável e versões vigentes na data |
+| `inspecao` | Medição, classificação automática, aprovação, inspetor, aprovador e versões vigentes na data |
 | `historico_equipamento` | Toda mudança de versão, com responsável e justificativa |
 | `historico_inspecao` | Toda correção de dados de inspeção, com responsável e justificativa |
-| `v_status_atual_equipamento` (view) | Situação atual de cada equipamento com a última inspeção |
+| `v_status_atual_equipamento` (view) | Situação atual de cada equipamento com a última inspeção, inspetor e aprovador |
 
 Diagramas: `docs/caso-de-uso.png`, `docs/der.png` e `docs/modelo-relacional.png`.
 
@@ -157,9 +151,9 @@ Diagramas: `docs/caso-de-uso.png`, `docs/der.png` e `docs/modelo-relacional.png`
 | Escopo do projeto | `docs/escopo.md` |
 | Lista de funcionalidades | `docs/funcionalidades.md` |
 | Levantamento de requisitos | `docs/requisitos.md` |
-| Diagrama de caso de uso | `docs/caso-de-uso.md` + `docs/caso-de-uso.png` |
-| DER conceitual | `docs/der.md` + `docs/der.png` |
-| Modelo relacional em 3FN | `docs/modelo-relacional.md` + `docs/modelo-relacional.png` |
+| Diagrama de caso de uso | `docs/caso-de-uso.md` + `.png` |
+| DER conceitual | `docs/der.md` + `.png` |
+| Modelo relacional em 3FN | `docs/modelo-relacional.md` + `.png` |
 | Normalização e justificativas | `docs/normalizacao.md` |
 | Dicionário de dados (bônus) | `docs/dicionario-de-dados.md` |
 
@@ -168,19 +162,17 @@ Diagramas: `docs/caso-de-uso.png`, `docs/der.png` e `docs/modelo-relacional.png`
 | Etapa | Entregável | Arquivo |
 |:---:|---|---|
 | 1 | Diagnóstico e problemas prioritários | `qualidade-de-software/diagnostico.md` |
-| 1 | AS-IS em BPMN | `qualidade-de-software/as-is.md` + `qualidade-de-software/as-is-bpmn.png` |
-| 1 | Maturidade inicial com relação a MPS.BR e CMMI | `qualidade-de-software/maturidade.md` |
+| 1 | AS-IS em BPMN | `qualidade-de-software/as-is.md` + `.png` |
+| 1 | Maturidade inicial (MPS.BR / CMMI) | `qualidade-de-software/maturidade.md` |
 | 2 | Plano de testes, riscos e casos de teste | `qualidade-de-software/plano-de-testes.md` |
 | 2 | Relatório 2 (resultados, TDD, CI) | `qualidade-de-software/relatorio-2.md` |
 
-Testes automatizados do aplicativo (usados no CI):
+Testes automatizados (41 testes, CI no GitHub Actions):
 
 ```bash
 cd backend
 npm test
 ```
-
-A cada envio de código, o GitHub Actions (`.github/workflows/ci.yml`) instala as dependências e executa essa suíte.
 
 ## 🛠️ Tecnologias
 

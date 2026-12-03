@@ -3,7 +3,7 @@ import { formatarData, formatarMedicao } from "../services/formatar";
 
 const sim = (valor) => (valor ? "sim" : "não");
 
-export function TabelaInspecoes({ inspecoes, aoAprovar, aoCorrigir }) {
+export function TabelaInspecoes({ inspecoes, aoAprovar, aoCorrigir, cargo }) {
     const [verTodas, setVerTodas] = useState(false);
 
     if (inspecoes.length === 0) return <p className="nota">Nenhuma inspeção registrada.</p>;
@@ -24,12 +24,14 @@ export function TabelaInspecoes({ inspecoes, aoAprovar, aoCorrigir }) {
                 <td>{i.versaoFirmware} / {i.versaoSoftware}</td>
                 <td>{formatarData(i.dataHora)}</td>
                 <td>
-                    <div className="botoes-acao">
-                        {!i.aprovada && (
-                            <button className="btn-aprovar" onClick={() => aoAprovar(i)}>Aprovar</button>
-                        )}
-                        <button className="btn-corrigir secundario" onClick={() => aoCorrigir(i)}>Corrigir</button>
-                    </div>
+                    {cargo === "Aprovador" && (
+                        <div className="botoes-acao">
+                            {!i.aprovada && (
+                                <button className="btn-aprovar" onClick={() => aoAprovar(i)}>Aprovar</button>
+                            )}
+                            <button className="btn-corrigir secundario" onClick={() => aoCorrigir(i)}>Corrigir</button>
+                        </div>
+                    )}
                 </td>
             </tr>
         );
@@ -105,7 +107,7 @@ export function TabelaCorrecoes({ correcoes }) {
                             <td>#{c.idInspecao}</td>
                             <td>{formatarMedicao(c.medicaoAnterior)} → {formatarMedicao(c.medicaoNova)}</td>
                             <td>{sim(c.aprovadaAnterior)} → {sim(c.aprovadaNova)}</td>
-                            <td>{c.responsavel}</td>
+                            <td>{c.responsavel}{c.cargo ? ` (${c.cargo})` : ""}</td>
                             <td>{c.justificativa}</td>
                         </tr>
                     ))}

@@ -14,25 +14,25 @@ describe("Níveis de teste — os mesmos fluxos, objetivos diferentes", () => {
     it("Integração (RF04): inspeção atualiza o status do equipamento", () => {
         const s = criarSistema();
         s.cadastrar({
+            idUsuario: 1,
             idEquipamento: "EQP-200",
             versaoFirmware: "FW 1",
             versaoSoftware: "SW 1",
-            cadastradoPor: "QA",
         });
-        const semAprovacao = s.registrarInspecao("EQP-200", { medicao: 12, aprovada: false, responsavel: "QA" });
+        const semAprovacao = s.registrarInspecao("EQP-200", { idUsuario: 4, medicao: 12 });
         assert.equal(semAprovacao.equipamento.status, "Bloqueado");
 
-        const { inspecao } = s.registrarInspecao("EQP-200", { medicao: 12, aprovada: false, responsavel: "QA" });
+        const { inspecao } = s.registrarInspecao("EQP-200", { idUsuario: 4, medicao: 12 });
         const comAprovacao = s.corrigirInspecao(inspecao.id, {
+            idUsuario: 6,
             aprovada: true,
-            responsavel: "Aprovador",
             justificativa: "Inspeção conferida e aprovada",
         });
         assert.equal(comAprovacao.equipamento.status, "Apto");
 
         const revogada = s.corrigirInspecao(inspecao.id, {
+            idUsuario: 6,
             aprovada: false,
-            responsavel: "Aprovador",
             justificativa: "Aprovação revogada após nova checagem",
         });
         assert.equal(revogada.equipamento.status, "Bloqueado");
@@ -41,20 +41,21 @@ describe("Níveis de teste — os mesmos fluxos, objetivos diferentes", () => {
     it("Sistema: cadastrar → inspecionar → aprovar → tentar excluir (RF01, RF04, RF06)", () => {
         const s = criarSistema();
         const eq = s.cadastrar({
+            idUsuario: 1,
             idEquipamento: "EQP-300",
             versaoFirmware: "FW 2.0.0",
             versaoSoftware: "SW 2.0.0",
-            cadastradoPor: "Maria Silva",
         });
         assert.equal(eq.status, "Bloqueado");
+        assert.equal(eq.cadastradoPor, "Maria Silva");
 
-        const inspecao = s.registrarInspecao("EQP-300", { medicao: 11.5, aprovada: false, responsavel: "Carlos Lima" });
+        const inspecao = s.registrarInspecao("EQP-300", { idUsuario: 4, medicao: 11.5 });
         assert.equal(inspecao.equipamento.status, "Bloqueado");
         assert.equal(inspecao.inspecao.versaoFirmware, "FW 2.0.0");
 
         const aprovada = s.corrigirInspecao(inspecao.inspecao.id, {
+            idUsuario: 6,
             aprovada: true,
-            responsavel: "Ana Lima",
             justificativa: "Medição conferida na bancada",
         });
         assert.equal(aprovada.equipamento.status, "Apto");
@@ -68,15 +69,20 @@ describe("Níveis de teste — os mesmos fluxos, objetivos diferentes", () => {
     it("Aceitação (RF04): equipamento bloqueado volta a Apto após inspeção aprovada dentro da faixa", () => {
         const s = criarSistema();
         s.cadastrar({
+            idUsuario: 1,
             idEquipamento: "EQP-400",
             versaoFirmware: "FW 1",
             versaoSoftware: "SW 1",
-            cadastradoPor: "Técnico",
         });
-        s.registrarInspecao("EQP-400", { medicao: 21, aprovada: false, responsavel: "Técnico" });
+        s.registrarInspecao("EQP-400", { idUsuario: 4, medicao: 21 });
         assert.equal(s.buscarEquipamento("EQP-400").status, "Bloqueado");
 
-        const { equipamento } = s.registrarInspecao("EQP-400", { medicao: 10, aprovada: true, responsavel: "Qualidade" });
+        const { inspecao } = s.registrarInspecao("EQP-400", { idUsuario: 4, medicao: 10 });
+        const { equipamento } = s.corrigirInspecao(inspecao.id, {
+            idUsuario: 6,
+            aprovada: true,
+            justificativa: "Borda inferior validada pela qualidade",
+        });
         assert.equal(equipamento.status, "Apto");
         assert.equal(equipamento.ultimaClassificacao, "Apto");
     });

@@ -1,5 +1,7 @@
-// Regras de negócio do EquipCheck Mini (RF01 a RF06).
+// Regras de negócio do EquipCheck Mini (RF01 a RF08).
 // Funções puras, testadas em isolamento (unidade) e reutilizadas pelo domínio.
+
+import { createHash } from "node:crypto";
 
 export class ErroNegocio extends Error {
     constructor(status, mensagem) {
@@ -55,4 +57,23 @@ export function recusarExclusao(entidade) {
 
 export function recusarAlteracaoHistorico() {
     throw new ErroNegocio(403, "Registros de histórico não podem ser alterados nem excluídos.");
+}
+
+// RF07 — perfis de acesso: Cadastrador, Inspetor e Aprovador
+export const CARGOS = {
+    Cadastrador: "Cadastrador",
+    Inspetor: "Inspetor",
+    Aprovador: "Aprovador",
+};
+
+export function hashSenha(senha) {
+    return createHash("sha256").update(String(senha ?? "")).digest("hex");
+}
+
+export function exigirCargo(usuario, cargo, acao) {
+    if (!usuario) throw new ErroNegocio(401, "Usuário não autenticado.");
+    if (usuario.cargo !== cargo) {
+        throw new ErroNegocio(403, `Somente ${cargo} pode ${acao}.`);
+    }
+    return usuario;
 }

@@ -2,13 +2,13 @@ import { useState } from "react";
 import { aprovarInspecao, corrigirInspecao } from "../services/api";
 import Campo from "./Campo";
 
-// Serve para corrigir ou para aprovar uma inspeção
-export default function InspecaoAcao({ tipo, inspecao, aoSalvar, aoFechar }) {
+// Serve para corrigir ou para aprovar uma inspeção; ambos exigem cargo Aprovador
+export default function InspecaoAcao({ tipo, inspecao, usuario, aoSalvar, aoFechar }) {
     const corrigir = tipo === "corrigir";
+    const podeAprovar = usuario.cargo === "Aprovador";
     const [form, setForm] = useState({
         medicao: String(inspecao.medicao),
         observacao: inspecao.observacao ?? "",
-        responsavel: "",
         justificativa: "",
     });
     const [erro, setErro] = useState(null);
@@ -17,11 +17,20 @@ export default function InspecaoAcao({ tipo, inspecao, aoSalvar, aoFechar }) {
         setForm({ ...form, [e.target.name]: e.target.value });
     }
 
+    if (!podeAprovar) {
+        return (
+            <p className="nota">
+                Somente Aprovador pode {corrigir ? "corrigir" : "aprovar"} inspeções.
+                Você está logado como {usuario.cargo}.
+            </p>
+        );
+    }
+
     async function handleSubmit(e) {
         e.preventDefault();
         setErro(null);
 
-        const autor = { responsavel: form.responsavel, justificativa: form.justificativa };
+        const autor = { idUsuario: usuario.id, responsavel: usuario.nome, justificativa: form.justificativa };
 
         try {
             const resultado = corrigir
@@ -31,7 +40,7 @@ export default function InspecaoAcao({ tipo, inspecao, aoSalvar, aoFechar }) {
             const msg = corrigir
                 ? `Inspeção #${inspecao.id} corrigida. Equipamento ${status}.`
                 : status === "Apto"
-                    ? `Inspeção #${inspecao.id} aprovada. Equipamento liberado como Apto.`
+                    ? `Inspeção #${inspecao.id} aprovada por ${usuario.nome}. Equipamento liberado como Apto.`
                     : `Inspeção #${inspecao.id} aprovada, mas medição fora da faixa. Equipamento continua Bloqueado.`;
             aoSalvar(msg, status);
         } catch (err) {
@@ -48,7 +57,7 @@ export default function InspecaoAcao({ tipo, inspecao, aoSalvar, aoFechar }) {
                     <Campo label="Observação" name="observacao" value={form.observacao} onChange={handleChange} />
                 </>
             )}
-            <Campo label="Responsável" name="responsavel" value={form.responsavel} onChange={handleChange} required />
+            <p className="nota">Responsável: {usuario.nome} (Aprovador).</p>
             <Campo label="Justificativa (mín. 10 caracteres)" name="justificativa" area
                 value={form.justificativa} onChange={handleChange} required />
             {erro && <p className="erro">{erro}</p>}
